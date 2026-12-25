@@ -22,6 +22,16 @@ Consommation de données : ~115 Mo par heure d'écoute (préférer le Wi-Fi).
 3. Sur l'iPhone, ouvrir l'adresse dans **Safari** → bouton Partager → **Sur l'écran d'accueil**.
 4. Ouvrir l'app, coller la clé dans les réglages ⚙️, renommer les personnes, autoriser le micro.
 
+### Configuration par lien
+
+Plus simple : envoyer directement le lien avec la clé, par exemple
+`https://mrdeymo.github.io/speechtotext-app/?key=CLE_DEEPGRAM`
+(le bouton « Copier le lien de configuration » dans ⚙️ le génère).
+Ouvrir ce lien dans Safari, puis « Sur l'écran d'accueil » : l'app installée garde la clé.
+
+⚠️ Toute personne qui a ce lien peut consommer le crédit Deepgram. En cas de fuite,
+supprimer la clé dans la console Deepgram et en créer une nouvelle.
+
 ## Conseils d'usage
 
 - Poser le téléphone au milieu de la table, entre les personnes.

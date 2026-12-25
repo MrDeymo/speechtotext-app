@@ -9,6 +9,7 @@ class PcmProcessor extends AudioWorkletProcessor {
     this.count = 0;
     this.chunk = new Int16Array(this.targetRate / 10);
     this.len = 0;
+    this.peak = 0;
     this.muted = false;
     this.port.onmessage = (e) => {
       if (e.data && e.data.type === 'mute') this.muted = e.data.value;
@@ -29,12 +30,15 @@ class PcmProcessor extends AudioWorkletProcessor {
         this.acc = 0;
         this.count = 0;
         s = Math.max(-1, Math.min(1, s));
+        const abs = s < 0 ? -s : s;
+        if (abs > this.peak) this.peak = abs;
         this.chunk[this.len++] = s < 0 ? s * 0x8000 : s * 0x7fff;
         if (this.len === this.chunk.length) {
           const out = this.chunk;
-          this.port.postMessage(out.buffer, [out.buffer]);
+          this.port.postMessage({ pcm: out.buffer, peak: this.peak }, [out.buffer]);
           this.chunk = new Int16Array(this.targetRate / 10);
           this.len = 0;
+          this.peak = 0;
         }
       }
     }

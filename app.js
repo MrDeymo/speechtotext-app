@@ -38,6 +38,30 @@ function save(key, value) {
 }
 
 const settings = { ...DEFAULT_SETTINGS, ...load('settings', {}) };
+
+// Configuration par lien : ?key=CLE_DEEPGRAM
+// Sur iOS, l'app ajoutée à l'écran d'accueil a son propre stockage, séparé de Safari :
+// on garde donc la clé dans l'adresse tant qu'on est dans Safari, pour qu'elle soit
+// reprise par « Sur l'écran d'accueil ». Une fois dans l'app installée, on nettoie l'adresse.
+(function applyUrlConfig() {
+  const params = new URLSearchParams(location.search);
+  const key = (params.get('key') || '').trim();
+  if (!key) return;
+  settings.apiKey = key;
+  save('settings', settings);
+  const standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+  if (standalone) {
+    params.delete('key');
+    const qs = params.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  }
+})();
+
+function configLink() {
+  const url = new URL(location.pathname, location.origin);
+  if (settings.apiKey) url.searchParams.set('key', settings.apiKey);
+  return url.toString();
+}
 let conv = load('conversation', null) || newConversation();
 let history = load('history', []);
 let speakerMap = load('speakerMap', {});
@@ -65,6 +89,8 @@ const $ = (id) => document.getElementById(id);
 const els = {
   statusDot: $('statusDot'),
   statusText: $('statusText'),
+  level: $('level'),
+  levelWrap: $('levelWrap'),
   conversation: $('conversation'),
   messages: $('messages'),
   interim: $('interim'),
@@ -285,6 +311,12 @@ let wakeLock = null;
 let lastSpeechAt = 0;
 let triedFallbackModel = false;
 
+// Petite barre à côté du statut : montre que le micro capte bien du son.
+function showLevel(peak) {
+  const pct = Math.min(100, Math.round(Math.sqrt(peak) * 140));
+  els.level.style.width = pct + '%';
+}
+
 function setMicMuted(muted) {
   if (workletNode) workletNode.port.postMessage({ type: 'mute', value: muted });
 }
@@ -298,19 +330,25 @@ async function startListening() {
   unlockSpeech();
   setStatus('Démarrage…', 'wait');
 
+  // iOS : le contexte audio doit être créé et relancé PENDANT le toucher du bouton,
+  // avant tout `await`, sinon il reste en veille et n'envoie que du silence.
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  audioCtx.resume().catch(() => {});
+
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
   } catch (err) {
+    audioCtx.close().catch(() => {});
+    audioCtx = null;
     setStatus('Micro refusé', 'error');
     alert('Le micro est nécessaire. Autorisez-le dans Réglages > Safari > Microphone.');
     return;
   }
 
   try {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    await audioCtx.audioWorklet.addModule('pcm-worklet.js');
+    await audioCtx.audioWorklet.addModule('pcm-worklet.js?v=2');
     const source = audioCtx.createMediaStreamSource(stream);
     workletNode = new AudioWorkletNode(audioCtx, 'pcm-processor', {
       numberOfInputs: 1,
@@ -322,9 +360,10 @@ async function startListening() {
     silent.gain.value = 0;
     source.connect(workletNode).connect(silent).connect(audioCtx.destination);
     workletNode.port.onmessage = (e) => {
-      if (ws && ws.readyState === WebSocket.OPEN) ws.send(e.data);
+      showLevel(e.data.peak);
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(e.data.pcm);
     };
-    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    if (audioCtx.state !== 'running') await audioCtx.resume();
   } catch (err) {
     console.error(err);
     stopListening();
@@ -347,6 +386,7 @@ async function startListening() {
   triedFallbackModel = false;
   els.micBtn.textContent = '⏸ Pause';
   els.micBtn.classList.add('on');
+  els.levelWrap.classList.remove('hidden');
   connectDeepgram();
   requestWakeLock();
 }
@@ -374,7 +414,7 @@ function connectDeepgram() {
   socket.onopen = () => {
     wsOpened = true;
     reconnectAttempts = 0;
-    setStatus('J\'écoute…', 'on');
+    setStatus(`J'écoute… (français · ${settings.model})`, 'on');
   };
 
   socket.onmessage = (e) => {
@@ -387,8 +427,9 @@ function connectDeepgram() {
     handleDeepgram(data);
   };
 
-  socket.onclose = () => {
+  socket.onclose = (e) => {
     if (ws !== socket) return;
+    if (e.reason) console.warn('Deepgram fermé :', e.code, e.reason);
     ws = null;
     if (!listening) return;
 
@@ -482,6 +523,8 @@ function stopListening() {
   showInterim('', 0);
   els.micBtn.textContent = '🎤 Écouter';
   els.micBtn.classList.remove('on');
+  els.levelWrap.classList.add('hidden');
+  els.level.style.width = '0%';
   setStatus('En pause');
 }
 
@@ -605,6 +648,21 @@ function openSettings() {
 }
 
 $('apiKey').addEventListener('input', (e) => { settings.apiKey = e.target.value.trim(); saveSettings(); });
+$('copyLinkBtn').addEventListener('click', async () => {
+  const btn = $('copyLinkBtn');
+  if (!settings.apiKey) {
+    alert('Collez d\'abord la clé Deepgram.');
+    return;
+  }
+  const link = configLink();
+  try {
+    await navigator.clipboard.writeText(link);
+    btn.textContent = '✓ Lien copié';
+  } catch {
+    prompt('Copiez ce lien :', link);
+  }
+  setTimeout(() => { btn.textContent = '🔗 Copier le lien de configuration'; }, 2500);
+});
 $('fontSize').addEventListener('input', (e) => { settings.fontSize = Number(e.target.value); applyFontSize(); saveSettings(); });
 $('voiceRate').addEventListener('input', (e) => { settings.rate = Number(e.target.value); saveSettings(); });
 $('voiceSelect').addEventListener('change', (e) => { settings.voiceURI = e.target.value; saveSettings(); });

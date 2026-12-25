@@ -11,13 +11,14 @@
   <title>Bulles – Conversation sous-titrée</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <header class="topbar">
     <div class="status">
       <span id="statusDot" class="dot"></span>
       <span id="statusText">En pause</span>
+      <span id="levelWrap" class="level hidden" aria-hidden="true"><span id="level"></span></span>
     </div>
     <div class="actions">
       <button id="historyBtn" class="icon-btn" aria-label="Historique">🕘</button>
@@ -53,6 +54,8 @@
         <input id="apiKey" type="password" autocomplete="off" placeholder="Collez la clé ici">
       </label>
       <p class="hint">Créée gratuitement sur deepgram.com (200 $ de crédit offert, sans abonnement). Elle reste uniquement sur ce téléphone.</p>
+      <button type="button" id="copyLinkBtn" class="link-btn">🔗 Copier le lien de configuration</button>
+      <p class="hint">Ce lien contient la clé : à n'envoyer qu'à la personne qui utilise l'app.</p>
 
       <label>Taille du texte
         <input id="fontSize" type="range" min="18" max="40" step="1">
@@ -129,6 +132,6 @@
     </form>
   </dialog>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
