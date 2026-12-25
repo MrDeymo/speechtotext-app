@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Bulles">
+  <meta name="theme-color" content="#1f6feb">
+  <title>Bulles – Conversation sous-titrée</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="status">
+      <span id="statusDot" class="dot"></span>
+      <span id="statusText">En pause</span>
+    </div>
+    <div class="actions">
+      <button id="historyBtn" class="icon-btn" aria-label="Historique">🕘</button>
+      <button id="newBtn" class="icon-btn" aria-label="Nouvelle conversation">🗒️</button>
+      <button id="settingsBtn" class="icon-btn" aria-label="Réglages">⚙️</button>
+    </div>
+  </header>
+
+  <main id="conversation" class="conversation" aria-live="polite">
+    <div id="emptyState" class="empty">
+      <p><strong>Appuyez sur « Écouter »</strong> pour lire ce que disent les personnes autour de vous.</p>
+      <p>Chaque personne a sa couleur. Si la couleur est fausse, touchez la bulle pour corriger.</p>
+    </div>
+    <div id="messages"></div>
+    <div id="interim" class="bubble interim hidden"></div>
+  </main>
+
+  <footer class="composer">
+    <div id="quickPhrases" class="quick-phrases"></div>
+    <form id="sayForm" class="say-row">
+      <input id="sayInput" type="text" placeholder="Écrire pour parler…" autocomplete="off" enterkeyhint="send">
+      <button type="submit" class="say-btn" aria-label="Dire à voix haute">🔊</button>
+    </form>
+    <button id="micBtn" class="mic-btn">🎤 Écouter</button>
+  </footer>
+
+  <!-- Réglages -->
+  <dialog id="settingsDialog">
+    <form method="dialog" class="sheet">
+      <h2>Réglages</h2>
+
+      <label>Clé Deepgram
+        <input id="apiKey" type="password" autocomplete="off" placeholder="Collez la clé ici">
+      </label>
+      <p class="hint">Créée gratuitement sur deepgram.com (200 $ de crédit offert, sans abonnement). Elle reste uniquement sur ce téléphone.</p>
+
+      <label>Taille du texte
+        <input id="fontSize" type="range" min="18" max="40" step="1">
+      </label>
+
+      <fieldset>
+        <legend>Noms des personnes</legend>
+        <div id="speakerNames"></div>
+      </fieldset>
+
+      <label class="check">
+        <input id="showComposer" type="checkbox">
+        Option : pouvoir écrire un message que le téléphone lit à voix haute
+      </label>
+      <div id="composerSettings" class="sheet-group">
+        <label>Voix du téléphone
+          <select id="voiceSelect"></select>
+        </label>
+        <label>Vitesse de la voix
+          <input id="voiceRate" type="range" min="0.6" max="1.4" step="0.1">
+        </label>
+        <label>Phrases rapides (une par ligne)
+          <textarea id="quickPhrasesInput" rows="5"></textarea>
+        </label>
+      </div>
+
+      <label>Pause automatique après un silence de
+        <select id="autoPause">
+          <option value="0">Jamais</option>
+          <option value="2">2 minutes</option>
+          <option value="5">5 minutes</option>
+          <option value="10">10 minutes</option>
+        </select>
+      </label>
+
+      <label>Modèle de reconnaissance
+        <select id="model">
+          <option value="nova-3">nova-3 (le plus récent)</option>
+          <option value="nova-2">nova-2</option>
+        </select>
+      </label>
+
+      <div class="sheet-actions">
+        <button value="close" class="primary">Fermer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Correction de la personne -->
+  <dialog id="speakerDialog">
+    <form method="dialog" class="sheet">
+      <h2>Qui a dit ça ?</h2>
+      <p id="speakerDialogText" class="quote"></p>
+      <div id="speakerChoices" class="speaker-choices"></div>
+      <label class="check">
+        <input id="applyFuture" type="checkbox">
+        Aussi pour la suite (cette voix = cette personne)
+      </label>
+      <div class="sheet-actions">
+        <button value="delete" id="deleteBubbleBtn" class="danger">Supprimer la bulle</button>
+        <button value="close">Annuler</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Historique -->
+  <dialog id="historyDialog">
+    <form method="dialog" class="sheet">
+      <h2>Conversations précédentes</h2>
+      <div id="historyList"></div>
+      <div class="sheet-actions">
+        <button value="close" class="primary">Fermer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
